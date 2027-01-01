@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TabBar, type TabId } from './components/nav/TabBar';
 import { Home } from './screens/Home';
+import { Weight } from './screens/Weight';
+import { QuitScreen } from './screens/QuitScreen';
 import { Placeholder } from './screens/Placeholder';
 import { useStore } from './state/store';
+import { pushLayer } from './lib/backstack';
 import type { QuitKind } from './db/schema';
 
 /** Full-screen views that sit above the tabs. */
@@ -15,23 +18,9 @@ export function App() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Android back gesture closes an overlay before leaving the app.
-  const pushedRef = useRef(false);
   useEffect(() => {
     if (!overlay) return;
-    history.pushState({ atlasOverlay: true }, '');
-    pushedRef.current = true;
-    const onPop = () => {
-      pushedRef.current = false;
-      setOverlay(null);
-    };
-    window.addEventListener('popstate', onPop);
-    return () => {
-      window.removeEventListener('popstate', onPop);
-      if (pushedRef.current) {
-        pushedRef.current = false;
-        history.back();
-      }
-    };
+    return pushLayer(() => setOverlay(null));
   }, [overlay]);
 
   const changeTab = useCallback((t: TabId) => {
@@ -64,9 +53,7 @@ export function App() {
             onLogWorkout={() => changeTab('gym')}
           />
         )}
-        {tab === 'weight' && (
-          <Placeholder icon="scale" title="Weight journey" body="Charts, history and targets arrive in Stage 3." />
-        )}
+        {tab === 'weight' && <Weight />}
         {tab === 'gym' && (
           <Placeholder icon="dumbbell" title="Gym tracker" body="Workout logging, templates and records arrive in Stage 4." />
         )}
@@ -80,9 +67,11 @@ export function App() {
 
       <TabBar tab={tab} onChange={changeTab} />
 
-      {overlay?.kind === 'settings' && <Placeholder icon="settings" title="Settings" body="Arrives with backup and restore." />}
+      {overlay?.kind === 'settings' && (
+        <Placeholder icon="settings" title="Settings" body="Arrives with backup and restore." />
+      )}
       {overlay?.kind === 'quit' && (
-        <Placeholder icon={overlay.which === 'smoking' ? 'smoke' : 'glass'} title="Tracker" body="Arrives in Stage 3." />
+        <QuitScreen kind={overlay.which} onBack={() => setOverlay(null)} />
       )}
     </div>
   );

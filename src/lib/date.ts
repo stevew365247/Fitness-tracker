@@ -98,6 +98,12 @@ export function formatDay(key: DayKey, now: Date = new Date()): string {
   return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }
 
+/** '14 Mar' — never a year, for chart axes where space is tight. */
+export function formatDayCompact(key: DayKey): string {
+  const d = parseKey(key);
+  return `${d.getDate()} ${MONTH[d.getMonth()]}`;
+}
+
 export function formatMonthLong(key: DayKey): string {
   const d = parseKey(key);
   return `${MONTH_LONG[d.getMonth()]} ${d.getFullYear()}`;

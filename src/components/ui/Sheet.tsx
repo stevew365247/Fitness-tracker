@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { pushLayer } from '../../lib/backstack';
 
 interface SheetProps {
   open: boolean;
@@ -17,7 +18,6 @@ interface SheetProps {
  */
 export function Sheet({ open, onClose, title, action, children }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const pushedRef = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -28,18 +28,11 @@ export function Sheet({ open, onClose, title, action, children }: SheetProps) {
     const prevOverflow = body.style.overflow;
     body.style.overflow = 'hidden';
 
-    history.pushState({ atlasSheet: true }, '');
-    pushedRef.current = true;
+    const release = pushLayer(() => closeRef.current());
 
-    const onPop = () => {
-      pushedRef.current = false;
-      closeRef.current();
-    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current();
     };
-
-    window.addEventListener('popstate', onPop);
     window.addEventListener('keydown', onKey);
 
     const focusTimer = window.setTimeout(() => {
@@ -51,14 +44,9 @@ export function Sheet({ open, onClose, title, action, children }: SheetProps) {
 
     return () => {
       body.style.overflow = prevOverflow;
-      window.removeEventListener('popstate', onPop);
       window.removeEventListener('keydown', onKey);
       window.clearTimeout(focusTimer);
-      // Consume the history entry we added, unless the back gesture did.
-      if (pushedRef.current) {
-        pushedRef.current = false;
-        history.back();
-      }
+      release();
     };
   }, [open]);
 

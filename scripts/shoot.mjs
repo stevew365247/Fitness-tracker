@@ -42,6 +42,23 @@ if (shots.includes('seeded')) {
   console.log('shot: 02-home');
 }
 
+if (shots.includes('stage3')) {
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('button', { name: 'Weight', exact: true }).click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/04-weight.png` });
+  await page.screenshot({ path: `${OUT}/04-weight-full.png`, fullPage: true });
+  console.log('shot: 04-weight');
+
+  await nav.getByRole('button', { name: 'Home', exact: true }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: /Smoke-free/ }).click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/05-smokefree.png` });
+  await page.screenshot({ path: `${OUT}/05-smokefree-full.png`, fullPage: true });
+  console.log('shot: 05-smokefree');
+}
+
 if (errors.length) {
   console.log('\nCONSOLE ERRORS:\n' + errors.join('\n'));
   process.exitCode = 1;
