@@ -8,8 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "node scripts/e2e.mjs && node scripts/e2e-stage3.mjs && node scripts/e2e-stage4.mjs",
-    "shots": "node scripts/shoot.mjs empty seeded stage3 stage4"
+    "test:e2e": "node scripts/e2e.mjs && node scripts/e2e-stage3.mjs && node scripts/e2e-stage4.mjs && node scripts/e2e-stage5.mjs",
+    "shots": "node scripts/shoot.mjs empty seeded stage3 stage4 stage5"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.3",

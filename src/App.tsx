@@ -4,6 +4,9 @@ import { Home } from './screens/Home';
 import { Weight } from './screens/Weight';
 import { Gym } from './screens/Gym';
 import { Records } from './screens/Records';
+import { Habits } from './screens/Habits';
+import { Progress } from './screens/Progress';
+import { Achievements } from './screens/Achievements';
 import { WorkoutLogger } from './screens/WorkoutLogger';
 import { QuitScreen } from './screens/QuitScreen';
 import { Placeholder } from './screens/Placeholder';
@@ -16,6 +19,7 @@ type Overlay =
   | { kind: 'settings' }
   | { kind: 'quit'; which: QuitKind }
   | { kind: 'records' }
+  | { kind: 'achievements' }
   | { kind: 'logger'; workoutId?: string; templateId?: string }
   | null;
 
@@ -68,11 +72,9 @@ export function App() {
             onOpenRecords={() => setOverlay({ kind: 'records' })}
           />
         )}
-        {tab === 'habits' && (
-          <Placeholder icon="check-circle" title="Habits" body="One-tap habit tracking arrives in Stage 5." />
-        )}
+        {tab === 'habits' && <Habits />}
         {tab === 'progress' && (
-          <Placeholder icon="chart" title="Progress" body="Combined statistics and achievements arrive in Stage 5." />
+          <Progress onOpenAchievements={() => setOverlay({ kind: 'achievements' })} />
         )}
       </main>
 
@@ -85,6 +87,7 @@ export function App() {
         <QuitScreen kind={overlay.which} onBack={() => setOverlay(null)} />
       )}
       {overlay?.kind === 'records' && <Records onBack={() => setOverlay(null)} />}
+      {overlay?.kind === 'achievements' && <Achievements onBack={() => setOverlay(null)} />}
       {overlay?.kind === 'logger' && (
         <WorkoutLogger
           workoutId={overlay.workoutId}

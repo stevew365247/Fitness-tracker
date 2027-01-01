@@ -52,6 +52,7 @@ export function RelapseSheet({ open, onClose, kind }: Props) {
       <FieldRow>
         <Label>New start</Label>
         <Field
+          aria-label="New start date and time"
           type="datetime-local"
           value={when}
           max={toLocalInputValue(new Date().toISOString())}

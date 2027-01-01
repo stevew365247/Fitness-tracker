@@ -12,6 +12,7 @@ import {
   dateKey,
   daysBetween,
   elapsedSince,
+  monthKeys,
   startOfWeek,
   todayKey,
   weekKeys,
@@ -446,4 +447,108 @@ export function weeklyWorkoutCounts(
     out.push({ weekStart: start, count: workoutsBetween(workouts, start, addDays(start, 6)).length });
   }
   return out;
+}
+
+/** How much one tap should add for a count habit. */
+export function habitStep(habit: Habit): number {
+  if (habit.step != null && habit.step > 0) return habit.step;
+  const target = habit.target ?? 1;
+  if (target >= 5000) return 1000;
+  if (target >= 500) return 100;
+  if (target >= 50) return 10;
+  if (target >= 20) return 5;
+  return 1;
+}
+
+/** Completion for each day of a range, for calendars and week strips. */
+export function completionByDay(
+  habits: Habit[],
+  logs: HabitLog[],
+  days: DayKey[],
+): Map<DayKey, number> {
+  const index = logIndex(logs);
+  const out = new Map<DayKey, number>();
+  for (const d of days) out.set(d, dayCompletion(habits, index, d));
+  return out;
+}
+
+/** Days on which a habit was completed, for a month grid. */
+export function habitDoneSet(habit: Habit, logs: HabitLog[]): Set<DayKey> {
+  const out = new Set<DayKey>();
+  for (const l of logs) {
+    if (l.habitId === habit.id && isHabitDone(habit, l)) out.add(l.date);
+  }
+  return out;
+}
+
+// --- Monthly comparison ----------------------------------------------------
+
+export interface MonthSummary {
+  /** First day of the month, 'YYYY-MM-01'. */
+  month: DayKey;
+  /** How many days of the month this summary covers. */
+  days: number;
+  workouts: number;
+  sets: number;
+  volumeKg: number;
+  /** Change between the first and last weight recorded in the month. */
+  weightChangeKg: number | null;
+  /** 0–1, averaged over the days of the month that have passed. */
+  habitCompletion: number;
+  /** Days with at least one habit completed. */
+  activeDays: number;
+}
+
+/**
+ * Summarises a month, optionally only its first `throughDayOfMonth` days.
+ * Comparing a part-finished month against a whole previous one reads as a
+ * collapse on the 1st, so callers limit both months to the same span.
+ */
+export function monthSummary(
+  data: {
+    workouts: Workout[];
+    sets: ExerciseSet[];
+    weights: WeightEntry[];
+    habits: Habit[];
+    habitLogs: HabitLog[];
+  },
+  anyDayInMonth: DayKey,
+  throughDayOfMonth?: number,
+  now: Date = new Date(),
+): MonthSummary {
+  const month = `${anyDayInMonth.slice(0, 7)}-01`;
+  const limit = throughDayOfMonth ?? 31;
+  const inSpan = (d: DayKey) =>
+    d.slice(0, 7) === month.slice(0, 7) && Number(d.slice(8, 10)) <= limit;
+
+  const days = monthKeys(month).filter((d) => inSpan(d) && d <= dateKey(now));
+
+  const workouts = data.workouts.filter((w) => inSpan(w.date));
+  const workoutIds = new Set(workouts.map((w) => w.id));
+  const sets = data.sets.filter((s) => workoutIds.has(s.workoutId));
+
+  const weights = sortWeights(data.weights.filter((w) => inSpan(w.date)));
+  const weightChangeKg =
+    weights.length >= 2 ? weights[weights.length - 1].kg - weights[0].kg : null;
+
+  const index = logIndex(data.habitLogs);
+  const activeHabits = data.habits.filter((h) => !h.archived);
+  let sum = 0;
+  let activeDays = 0;
+  for (const d of days) {
+    const c = dayCompletion(activeHabits, index, d);
+    sum += c;
+    if (c > 0) activeDays++;
+  }
+
+  return {
+    month,
+    days: days.length,
+    workouts: workouts.length,
+    sets: sets.length,
+    volumeKg: totalVolumeKg(sets),
+    weightChangeKg,
+    habitCompletion: days.length > 0 ? sum / days.length : 0,
+    activeDays,
+  };
 }

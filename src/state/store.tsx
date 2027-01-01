@@ -67,6 +67,23 @@ interface Store {
   eraseAll: () => Promise<void>;
 }
 
+/**
+ * Persists a record for every achievement whose condition is met but which has
+ * no record yet, and returns the data with those records folded in.
+ */
+async function reconcile(data: AtlasData): Promise<AtlasData> {
+  const already = new Set(data.achievements.map((a) => a.id));
+  const unlocked = evaluateAchievements(data).filter((id) => !already.has(id));
+  if (unlocked.length === 0) return data;
+
+  const now = new Date().toISOString();
+  const records: AchievementRecord[] = unlocked.map((id) => ({
+    id, unlockedAt: now, seen: false,
+  }));
+  await idb.putMany('achievements', records);
+  return { ...data, achievements: [...data.achievements, ...records] };
+}
+
 const StoreContext = createContext<Store | null>(null);
 
 export function useStore(): Store {
@@ -88,7 +105,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (async () => {
       const [loaded, didPersist] = await Promise.all([idb.loadAll(), idb.requestPersistence()]);
       if (cancelled) return;
-      setData(loaded);
+      // Reconcile on load as well as on change: data can arrive without passing
+      // through a mutation (a restored backup, or a version that added new
+      // achievements), and those would otherwise stay locked for ever.
+      const reconciled = await reconcile(loaded);
+      if (cancelled) return;
+      setData(reconciled);
       setPersisted(didPersist);
       setReady(true);
     })();
@@ -102,19 +124,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
    * any that are newly unlocked. IndexedDB writes happen in the action itself.
    */
   const commit = useCallback(async (next: AtlasData) => {
-    const already = new Set(next.achievements.map((a) => a.id));
-    const unlocked = evaluateAchievements(next).filter((id) => !already.has(id));
-
-    let final = next;
-    if (unlocked.length > 0) {
-      const now = new Date().toISOString();
-      const records: AchievementRecord[] = unlocked.map((id) => ({
-        id, unlockedAt: now, seen: false,
-      }));
-      await idb.putMany('achievements', records);
-      final = { ...next, achievements: [...next.achievements, ...records] };
-      setJustUnlocked(unlocked);
-    }
+    const before = new Set(next.achievements.map((a) => a.id));
+    const final = await reconcile(next);
+    const unlocked = final.achievements.filter((a) => !before.has(a.id)).map((a) => a.id);
+    if (unlocked.length > 0) setJustUnlocked(unlocked);
     setData(final);
     dataRef.current = final;
   }, []);
@@ -419,7 +432,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // --- Whole-database operations -------------------------------------------
   const replaceAll = useCallback<Store['replaceAll']>(
-    async (incoming) => {
+    async (raw) => {
+      // A restored backup may predate achievements it has clearly earned.
+      const incoming = raw;
       await idb.clearAll();
       await idb.put('settings', incoming.settings);
       await Promise.all([
@@ -432,8 +447,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         idb.putMany('habitLogs', incoming.habitLogs),
         idb.putMany('achievements', incoming.achievements),
       ]);
-      setData(incoming);
-      dataRef.current = incoming;
+      const reconciled = await reconcile(incoming);
+      setData(reconciled);
+      dataRef.current = reconciled;
       setJustUnlocked([]);
     },
     [],

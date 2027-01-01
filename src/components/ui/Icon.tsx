@@ -92,12 +92,15 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="m7 21 3-5.5-2.8-3L8.5 7l4 1.8 2.3 2.7 3.2 1M10.2 12.5 5.5 14M13 21l1.6-4.2" />
     </>
   ),
+  // A single large footprint: a pair of them is unreadable at 15px.
   footprints: (
     <>
-      <ellipse cx="7.3" cy="6.6" rx="2.6" ry="3.6" />
-      <path d="M5.1 12h4.4c.5 0 .8.4.8.9l-.3 3.4a2.7 2.7 0 0 1-5.4 0L4.3 12.9c0-.5.3-.9.8-.9Z" />
-      <ellipse cx="16.7" cy="10.4" rx="2.6" ry="3.6" />
-      <path d="M14.5 15.8h4.4c.5 0 .8.4.8.9l-.3 3.4a2.7 2.7 0 0 1-5.4 0l-.3-3.4c0-.5.3-.9.8-.9Z" />
+      <ellipse cx="12" cy="5.8" rx="4.1" ry="3.4" fill="currentColor" stroke="none" />
+      <path
+        d="M8.5 10.8h7c.7 0 1.3.6 1.2 1.3l-.7 6.5a3.9 3.9 0 0 1-7.8 0l-.7-6.5c-.1-.7.4-1.3 1.1-1.3Z"
+        fill="currentColor"
+        stroke="none"
+      />
     </>
   ),
   apple: (

@@ -94,6 +94,11 @@ export interface Habit {
   /** For 'count' habits — the daily goal. */
   target: number | null;
   unit: string | null;
+  /**
+   * For 'count' habits — how much one tap of + adds. Steps move in thousands,
+   * glasses of water in ones. Null falls back to a sensible guess.
+   */
+  step?: number | null;
   order: number;
   archived: boolean;
   createdAt: string;

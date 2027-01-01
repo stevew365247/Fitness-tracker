@@ -89,6 +89,7 @@ export function QuitSetupSheet({ open, onClose, kind }: Props) {
       <FieldRow>
         <Label>{copy.when}</Label>
         <Field
+          aria-label="Date and time you stopped"
           type="datetime-local"
           value={when}
           max={toLocalInputValue(new Date().toISOString())}
@@ -103,6 +104,7 @@ export function QuitSetupSheet({ open, onClose, kind }: Props) {
       <FieldRow>
         <Label hint="Optional">{copy.cost}</Label>
         <Field
+          aria-label="Daily spend"
           type="number"
           inputMode="decimal"
           step="0.01"
@@ -121,6 +123,7 @@ export function QuitSetupSheet({ open, onClose, kind }: Props) {
         <FieldRow>
           <Label hint="Optional">{copy.count}</Label>
           <Field
+            aria-label="Cigarettes a day"
             type="number"
             inputMode="numeric"
             step="1"

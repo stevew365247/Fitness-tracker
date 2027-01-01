@@ -114,6 +114,7 @@ export function WeightSheet({ open, onClose, entryId }: Props) {
       <FieldRow>
         <Label hint={formatRelativeDay(date)}>Weight</Label>
         <Field
+          aria-label="Weight"
           display
           type="number"
           inputMode="decimal"
@@ -153,6 +154,7 @@ export function WeightSheet({ open, onClose, entryId }: Props) {
       <FieldRow>
         <Label>Date</Label>
         <Field
+          aria-label="Date"
           type="date"
           value={date}
           max={todayKey()}
@@ -167,6 +169,7 @@ export function WeightSheet({ open, onClose, entryId }: Props) {
       <FieldRow>
         <Label hint="Optional">Note</Label>
         <Field
+          aria-label="Note"
           type="text"
           placeholder="After breakfast, post-holiday…"
           value={note}

@@ -65,6 +65,7 @@ export function TargetSheet({ open, onClose }: { open: boolean; onClose: () => v
           Target
         </Label>
         <Field
+          aria-label="Target weight"
           display
           type="number"
           inputMode="decimal"
