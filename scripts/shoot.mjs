@@ -1,0 +1,52 @@
+import pw from '/opt/node-tools/node_modules/playwright/index.js';
+const { chromium } = pw;
+import { mkdirSync } from 'node:fs';
+import { seedScript } from './seed.mjs';
+
+const BASE = process.env.BASE ?? 'http://localhost:4173/Fitness-tracker/';
+const OUT = process.env.OUT ?? '/tmp/claude-0/s/222117496116/scratchpad/shots';
+const SCALE = Number(process.env.SCALE ?? 2);
+mkdirSync(OUT, { recursive: true });
+
+const shots = process.argv.slice(2);
+
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const ctx = await browser.newContext({
+  viewport: { width: 393, height: 852 },
+  deviceScaleFactor: SCALE,
+  isMobile: true,
+  hasTouch: true,
+  locale: 'en-GB',
+  timezoneId: 'Europe/London',
+});
+const page = await ctx.newPage();
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+
+await page.goto(BASE, { waitUntil: 'networkidle' });
+
+if (shots.includes('empty')) {
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${OUT}/01-empty.png` });
+  console.log('shot: 01-empty');
+}
+
+if (shots.includes('seeded')) {
+  const result = await page.evaluate(seedScript(90));
+  console.log('seeded:', JSON.stringify(result));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: `${OUT}/02-home.png` });
+  await page.screenshot({ path: `${OUT}/02-home-full.png`, fullPage: true });
+  console.log('shot: 02-home');
+}
+
+if (errors.length) {
+  console.log('\nCONSOLE ERRORS:\n' + errors.join('\n'));
+  process.exitCode = 1;
+} else {
+  console.log('\nno console errors');
+}
+
+await browser.close();

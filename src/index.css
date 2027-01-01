@@ -1,0 +1,119 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  /* Surfaces */
+  --color-bg:        #0A0A0B;
+  --color-surface:   #141416;
+  --color-raised:    #1C1C1F;
+  --color-overlay:   #232327;
+  --color-hairline:  rgba(255, 255, 255, 0.07);
+  --color-hairline-strong: rgba(255, 255, 255, 0.12);
+
+  /* Accent — champagne */
+  --color-champagne:     #C9A961;
+  --color-champagne-dim: #8A7340;
+  --color-champagne-wash: rgba(201, 169, 97, 0.10);
+
+  /* Ink */
+  --color-ink:     #F5F5F4;
+  --color-muted:   #8E8E93;
+  --color-faint:   #5A5A5F;
+
+  /* Status — used sparingly, never as a chart series beside champagne */
+  --color-positive: #4FA87A;
+  --color-caution:  #C4703A;
+
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  * { -webkit-tap-highlight-color: transparent; }
+
+  html {
+    background: var(--color-bg);
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+    /* Prevent rubber-band revealing white behind the app */
+    min-height: 100dvh;
+  }
+
+  button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  :focus-visible {
+    outline: 2px solid var(--color-champagne);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection { background: var(--color-champagne-dim); color: #0A0A0B; }
+}
+
+@utility eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+}
+
+/* Hide scrollbars on horizontal strips without losing scroll */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; } to { opacity: 1; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to   { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
