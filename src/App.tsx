@@ -9,8 +9,10 @@ import { Progress } from './screens/Progress';
 import { Achievements } from './screens/Achievements';
 import { WorkoutLogger } from './screens/WorkoutLogger';
 import { QuitScreen } from './screens/QuitScreen';
-import { Placeholder } from './screens/Placeholder';
+import { Settings } from './screens/Settings';
 import { useStore } from './state/store';
+import { useToast } from './components/ui/Toast';
+import { achievementById } from './lib/achievements';
 import { pushLayer } from './lib/backstack';
 import type { QuitKind } from './db/schema';
 
@@ -25,6 +27,7 @@ type Overlay =
 
 export function App() {
   const { ready } = useStore();
+  useAchievementToasts();
   const [tab, setTab] = useState<TabId>('home');
   const [overlay, setOverlay] = useState<Overlay>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -80,9 +83,7 @@ export function App() {
 
       <TabBar tab={tab} onChange={changeTab} />
 
-      {overlay?.kind === 'settings' && (
-        <Placeholder icon="settings" title="Settings" body="Arrives with backup and restore." />
-      )}
+      {overlay?.kind === 'settings' && <Settings onBack={() => setOverlay(null)} />}
       {overlay?.kind === 'quit' && (
         <QuitScreen kind={overlay.which} onBack={() => setOverlay(null)} />
       )}
@@ -97,4 +98,25 @@ export function App() {
       )}
     </div>
   );
+}
+
+/**
+ * Announces achievements as they are earned. Deliberately a toast rather than a
+ * full-screen celebration — it should acknowledge the moment, not interrupt it.
+ */
+function useAchievementToasts() {
+  const { justUnlocked, clearJustUnlocked } = useStore();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (justUnlocked.length === 0) return;
+    const first = achievementById(justUnlocked[0]);
+    toast(
+      justUnlocked.length === 1
+        ? `Earned — ${first?.title ?? 'Achievement'}`
+        : `${justUnlocked.length} achievements earned`,
+      { icon: 'trophy' },
+    );
+    clearJustUnlocked();
+  }, [justUnlocked, toast, clearJustUnlocked]);
 }

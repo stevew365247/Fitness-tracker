@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Icon } from './Icon';
 
 /** A full-screen view above the tabs, with its own back affordance. */
@@ -10,9 +10,20 @@ export function OverlayScreen({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  // Lock the page behind, as sheets do, so a flick past the end of this screen
+  // does not scroll the tab underneath it.
+  useEffect(() => {
+    const { body } = document;
+    const previous = body.style.overflow;
+    body.style.overflow = 'hidden';
+    return () => {
+      body.style.overflow = previous;
+    };
+  }, []);
+
   return (
     <div
-      className="fixed inset-0 z-45 overflow-y-auto bg-bg"
+      className="fixed inset-0 z-45 overflow-y-auto overscroll-contain bg-bg"
       style={{ animation: 'fade-in 200ms var(--ease-out)' }}
       role="region"
       aria-label={title}

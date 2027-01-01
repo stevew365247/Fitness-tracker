@@ -39,12 +39,14 @@ export function FieldRow({ children }: { children: ReactNode }) {
   return <div className="mb-5">{children}</div>;
 }
 
-export function Note({ children }: { children: ReactNode }) {
-  return <p className="mt-2 text-[12.5px] leading-snug text-faint">{children}</p>;
+export function Note({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <p className={`mt-2 text-[12.5px] leading-snug text-faint ${className}`}>{children}</p>;
 }
 
-export function ErrorNote({ children }: { children: ReactNode }) {
-  return <p className="mt-2 text-[12.5px] leading-snug text-[#E0685F]">{children}</p>;
+export function ErrorNote({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <p className={`mt-2 text-[12.5px] leading-snug text-[#E0685F] ${className}`}>{children}</p>
+  );
 }
 
 export function Switch({

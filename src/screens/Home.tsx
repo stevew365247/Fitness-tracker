@@ -12,6 +12,7 @@ import {
 } from '../lib/stats';
 import { formatDelta, formatWeight, unitLabel } from '../lib/units';
 import { achievementById } from '../lib/achievements';
+import { shouldPromptBackup } from '../lib/backup';
 import { WeightSheet } from '../sheets/WeightSheet';
 import type { TabId } from '../components/nav/TabBar';
 import type { QuitKind } from '../db/schema';
@@ -24,7 +25,7 @@ interface Props {
 }
 
 export function Home({ onNavigate, onOpenQuit, onOpenSettings, onLogWorkout }: Props) {
-  const { data } = useStore();
+  const { data, setSettings } = useStore();
   const now = useNow(1000);
   const [weightSheet, setWeightSheet] = useState(false);
 
@@ -32,11 +33,29 @@ export function Home({ onNavigate, onOpenQuit, onOpenSettings, onLogWorkout }: P
   const wStats = useMemo(() => weightStats(data.weights, data.settings), [data.weights, data.settings]);
   const today = dateKey(now);
 
+  const nudgeBackup = shouldPromptBackup(
+    data.settings,
+    {
+      weights: data.weights.length,
+      workouts: data.workouts.length,
+      habitLogs: data.habitLogs.length,
+    },
+    today,
+  );
+
   return (
     <div className="pb-2">
       <Header now={now} onOpenSettings={onOpenSettings} />
 
       <div className="space-y-3 px-4">
+        {nudgeBackup && (
+          <BackupNudge
+            onBackUp={onOpenSettings}
+            onDismiss={() =>
+              void setSettings({ lastBackupPromptAt: new Date().toISOString() })
+            }
+          />
+        )}
         {/* ---------- Weight hero ---------- */}
         <Card
           className="!p-6"
@@ -349,5 +368,44 @@ function LatestAchievement({ onOpen }: { onOpen: () => void }) {
         </div>
       </Card>
     </>
+  );
+}
+
+/**
+ * A quiet prompt to back up. Shown at most once a week, and only once there is
+ * a meaningful amount of history to lose.
+ */
+function BackupNudge({ onBackUp, onDismiss }: { onBackUp: () => void; onDismiss: () => void }) {
+  return (
+    <div
+      className="flex items-start gap-3 rounded-[var(--radius-card)] border border-hairline bg-surface px-4 py-3.5"
+      style={{ animation: 'fade-up 300ms var(--ease-out) both' }}
+    >
+      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-champagne-wash text-champagne">
+        <Icon name="shield" size={16} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px]">Worth backing up</p>
+        <p className="mt-0.5 text-[12px] leading-snug text-faint">
+          Your history only exists on this phone.
+        </p>
+        <div className="mt-2.5 flex gap-4">
+          <button
+            type="button"
+            onClick={onBackUp}
+            className="text-[12.5px] text-champagne active:opacity-60"
+          >
+            Back up now
+          </button>
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="text-[12.5px] text-faint active:opacity-60"
+          >
+            Not now
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

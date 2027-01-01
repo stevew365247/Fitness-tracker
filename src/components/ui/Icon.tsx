@@ -7,7 +7,8 @@ export type IconName =
   | 'smoke' | 'glass' | 'trophy' | 'edit' | 'trash' | 'close' | 'check'
   | 'calendar' | 'clock' | 'flame' | 'droplet' | 'book' | 'moon' | 'run'
   | 'footprints' | 'apple' | 'download' | 'upload' | 'target' | 'arrow-up'
-  | 'arrow-down' | 'dot' | 'heart' | 'sun' | 'lock' | 'info' | 'refresh';
+  | 'arrow-down' | 'dot' | 'heart' | 'sun' | 'lock'
+  | 'shield' | 'info' | 'refresh';
 
 const paths: Record<IconName, React.ReactNode> = {
   home: <path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5" />,
@@ -126,6 +127,12 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <circle cx="12" cy="12" r="4" />
       <path d="M12 2.5v2M12 19.5v2M21.5 12h-2M4.5 12h-2M18.4 5.6 17 7M7 17l-1.4 1.4M18.4 18.4 17 17M7 7 5.6 5.6" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3.2 5 5.8v5.4c0 4.2 2.8 7.5 7 9.6 4.2-2.1 7-5.4 7-9.6V5.8Z" />
+      <path d="m9.2 12.1 2 2 3.6-4" />
     </>
   ),
   lock: (
