@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TabBar, type TabId } from './components/nav/TabBar';
 import { Home } from './screens/Home';
 import { Weight } from './screens/Weight';
+import { Gym } from './screens/Gym';
+import { Records } from './screens/Records';
+import { WorkoutLogger } from './screens/WorkoutLogger';
 import { QuitScreen } from './screens/QuitScreen';
 import { Placeholder } from './screens/Placeholder';
 import { useStore } from './state/store';
@@ -9,7 +12,12 @@ import { pushLayer } from './lib/backstack';
 import type { QuitKind } from './db/schema';
 
 /** Full-screen views that sit above the tabs. */
-type Overlay = { kind: 'settings' } | { kind: 'quit'; which: QuitKind } | null;
+type Overlay =
+  | { kind: 'settings' }
+  | { kind: 'quit'; which: QuitKind }
+  | { kind: 'records' }
+  | { kind: 'logger'; workoutId?: string; templateId?: string }
+  | null;
 
 export function App() {
   const { ready } = useStore();
@@ -50,12 +58,15 @@ export function App() {
             onNavigate={changeTab}
             onOpenQuit={(which) => setOverlay({ kind: 'quit', which })}
             onOpenSettings={() => setOverlay({ kind: 'settings' })}
-            onLogWorkout={() => changeTab('gym')}
+            onLogWorkout={() => setOverlay({ kind: 'logger' })}
           />
         )}
         {tab === 'weight' && <Weight />}
         {tab === 'gym' && (
-          <Placeholder icon="dumbbell" title="Gym tracker" body="Workout logging, templates and records arrive in Stage 4." />
+          <Gym
+            onLog={(opts) => setOverlay({ kind: 'logger', ...opts })}
+            onOpenRecords={() => setOverlay({ kind: 'records' })}
+          />
         )}
         {tab === 'habits' && (
           <Placeholder icon="check-circle" title="Habits" body="One-tap habit tracking arrives in Stage 5." />
@@ -72,6 +83,14 @@ export function App() {
       )}
       {overlay?.kind === 'quit' && (
         <QuitScreen kind={overlay.which} onBack={() => setOverlay(null)} />
+      )}
+      {overlay?.kind === 'records' && <Records onBack={() => setOverlay(null)} />}
+      {overlay?.kind === 'logger' && (
+        <WorkoutLogger
+          workoutId={overlay.workoutId}
+          templateId={overlay.templateId}
+          onClose={() => setOverlay(null)}
+        />
       )}
     </div>
   );

@@ -76,6 +76,18 @@ export const seedScript = (daysAgo = 90) => `
   await put('workouts', workouts);
   await put('sets', sets);
 
+  // Templates
+  await put('templates', [
+    { id: 't_push', name: 'Push', createdAt: iso(back(${daysAgo})), exercises: [
+      { name: 'Bench Press', sets: 3, reps: 8, kg: 80 },
+      { name: 'Overhead Press', sets: 3, reps: 8, kg: 45 },
+      { name: 'Triceps Pushdown', sets: 3, reps: 12, kg: 30 } ] },
+    { id: 't_legs', name: 'Legs', createdAt: iso(back(${daysAgo})), exercises: [
+      { name: 'Back Squat', sets: 4, reps: 6, kg: 110 },
+      { name: 'Romanian Deadlift', sets: 3, reps: 8, kg: 90 },
+      { name: 'Leg Press', sets: 3, reps: 10, kg: 160 } ] },
+  ]);
+
   // Habits
   const habits = [
     { id: 'h_gym', name: 'Gym', icon: 'dumbbell', type: 'check', target: null, unit: null, order: 0 },

@@ -305,3 +305,145 @@ export function completionRate(
   }
   return total === 0 ? 0 : sum / total;
 }
+
+// --- Exercise history ------------------------------------------------------
+
+export interface PerformedSet {
+  reps: number;
+  kg: number;
+}
+
+/**
+ * Exercise names that have been used, most recently used first. Feeds the
+ * autocomplete so a name is usually one tap rather than typed out.
+ */
+export function exerciseNames(sets: ExerciseSet[], workouts: Workout[]): string[] {
+  const dateOf = new Map(workouts.map((w) => [w.id, w.date]));
+  const lastUsed = new Map<string, { name: string; date: DayKey }>();
+  for (const s of sets) {
+    const date = dateOf.get(s.workoutId);
+    if (!date) continue;
+    const key = s.exercise.trim().toLowerCase();
+    const existing = lastUsed.get(key);
+    if (!existing || date > existing.date) {
+      lastUsed.set(key, { name: s.exercise.trim(), date });
+    }
+  }
+  return [...lastUsed.values()]
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .map((e) => e.name);
+}
+
+/**
+ * What you did for this exercise the last time you trained it — the numbers a
+ * new session should start from, so logging is adjusting rather than typing.
+ */
+export function lastPerformance(
+  exercise: string,
+  sets: ExerciseSet[],
+  workouts: Workout[],
+  excludeWorkoutId?: string,
+): { date: DayKey; sets: PerformedSet[] } | null {
+  const target = exercise.trim().toLowerCase();
+  if (!target) return null;
+  const dateOf = new Map(workouts.map((w) => [w.id, w.date]));
+
+  const byWorkout = new Map<string, ExerciseSet[]>();
+  for (const s of sets) {
+    if (s.exercise.trim().toLowerCase() !== target) continue;
+    if (excludeWorkoutId && s.workoutId === excludeWorkoutId) continue;
+    if (!dateOf.has(s.workoutId)) continue;
+    const list = byWorkout.get(s.workoutId) ?? [];
+    list.push(s);
+    byWorkout.set(s.workoutId, list);
+  }
+  if (byWorkout.size === 0) return null;
+
+  let bestId: string | null = null;
+  let bestDate = '';
+  for (const id of byWorkout.keys()) {
+    const d = dateOf.get(id)!;
+    if (d > bestDate) {
+      bestDate = d;
+      bestId = id;
+    }
+  }
+  const chosen = byWorkout.get(bestId!)!;
+  return {
+    date: bestDate,
+    sets: [...chosen]
+      .sort((a, b) => a.order - b.order)
+      .map((s) => ({ reps: s.reps, kg: s.kg })),
+  };
+}
+
+/** Every recorded session of one exercise, newest first. */
+export function exerciseSessions(
+  exercise: string,
+  sets: ExerciseSet[],
+  workouts: Workout[],
+): { date: DayKey; workoutId: string; sets: PerformedSet[]; topKg: number; volumeKg: number }[] {
+  const target = exercise.trim().toLowerCase();
+  const dateOf = new Map(workouts.map((w) => [w.id, w.date]));
+  const byWorkout = new Map<string, ExerciseSet[]>();
+  for (const s of sets) {
+    if (s.exercise.trim().toLowerCase() !== target) continue;
+    if (!dateOf.has(s.workoutId)) continue;
+    const list = byWorkout.get(s.workoutId) ?? [];
+    list.push(s);
+    byWorkout.set(s.workoutId, list);
+  }
+  return [...byWorkout.entries()]
+    .map(([workoutId, list]) => {
+      const ordered = [...list].sort((a, b) => a.order - b.order);
+      return {
+        workoutId,
+        date: dateOf.get(workoutId)!,
+        sets: ordered.map((s) => ({ reps: s.reps, kg: s.kg })),
+        topKg: Math.max(...ordered.map((s) => s.kg)),
+        volumeKg: ordered.reduce((sum, s) => sum + s.kg * s.reps, 0),
+      };
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+/**
+ * Which exercises in a draft beat the existing record, so a new best can be
+ * announced when the workout is saved.
+ */
+export function newRecordsIn(
+  draft: { exercise: string; reps: number; kg: number }[],
+  existingRecords: PersonalRecord[],
+): string[] {
+  const best = new Map(existingRecords.map((r) => [r.exercise.trim().toLowerCase(), r.score]));
+  const beaten = new Map<string, number>();
+  for (const s of draft) {
+    if (s.kg <= 0 || s.reps <= 0) continue;
+    const key = s.exercise.trim().toLowerCase();
+    const score = s.kg * (1 + s.reps / 30);
+    const previous = best.get(key);
+    if (previous == null || score > previous) {
+      const already = beaten.get(key);
+      if (already == null || score > already) beaten.set(key, score);
+    }
+  }
+  return [...beaten.keys()].map((key) => {
+    const match = draft.find((d) => d.exercise.trim().toLowerCase() === key);
+    return match ? match.exercise.trim() : key;
+  });
+}
+
+/** Workouts per calendar week for the trailing n weeks, oldest first. */
+export function weeklyWorkoutCounts(
+  workouts: Workout[],
+  weeks: number,
+  now: Date = new Date(),
+): { weekStart: DayKey; count: number }[] {
+  const thisWeekStart = startOfWeek(dateKey(now));
+  const out: { weekStart: DayKey; count: number }[] = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const start = addDays(thisWeekStart, -7 * i);
+    out.push({ weekStart: start, count: workoutsBetween(workouts, start, addDays(start, 6)).length });
+  }
+  return out;
+}

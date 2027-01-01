@@ -51,8 +51,9 @@ await page.getByRole('button', { name: 'Start counter' }).click();
 await page.waitForTimeout(300);
 check('rejects a future quit date', await page.getByText(/in the future/).isVisible());
 
-// A real quit date, 10 days ago, with the money and cigarette calculators
-const quit = back(10); quit.setHours(9, 0, 0, 0);
+// Exactly ten days ago to the minute, so elapsed days do not drift with the
+// wall clock and the calculator assertions stay stable.
+const quit = back(10);
 await page.locator('input[type="datetime-local"]').fill(localInput(quit));
 await page.locator('input[inputmode="decimal"]').fill('14.50');
 await page.locator('input[inputmode="numeric"]').fill('20');
@@ -61,8 +62,8 @@ await page.waitForTimeout(800);
 
 const body1 = (await page.textContent('body')).replace(/\s+/g, ' ');
 check('counter shows 10 days', /Days ?10/.test(body1), `body: ${body1.slice(0, 200)}`);
-check('money saved is calculated', /£14[56]/.test(body1), `got ${body1.match(/£[\d,]+/)?.[0]}`);
-check('cigarettes avoided is calculated', /Not smoked ?20[01]/.test(body1), `got ${body1.match(/Not smoked [\d,]+/)?.[0]}`);
+check('money saved is calculated', /£145/.test(body1), `got ${body1.match(/£[\d,]+/)?.[0]}`);
+check('cigarettes avoided is calculated', /Not smoked ?200/.test(body1), `got ${body1.match(/Not smoked [\d,]+/)?.[0]}`);
 check('one week milestone is reached', body1.includes('1 week'));
 check('next milestone counts down', /days until 2 weeks/.test(body1));
 await page.screenshot({ path: `${OUT}/06-quit-live.png` });
@@ -70,7 +71,7 @@ await page.screenshot({ path: `${OUT}/06-quit-live.png` });
 // Editing the quit date moves the counter
 await page.getByRole('button', { name: 'Edit tracker' }).click();
 await page.waitForTimeout(450);
-const quit2 = back(40); quit2.setHours(9, 0, 0, 0);
+const quit2 = back(40);
 await page.locator('input[type="datetime-local"]').fill(localInput(quit2));
 await page.getByRole('button', { name: 'Save changes' }).click();
 await page.waitForTimeout(700);

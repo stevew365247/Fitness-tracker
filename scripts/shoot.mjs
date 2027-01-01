@@ -59,6 +59,28 @@ if (shots.includes('stage3')) {
   console.log('shot: 05-smokefree');
 }
 
+if (shots.includes('stage4')) {
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('button', { name: 'Gym', exact: true }).click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/09-gym.png` });
+  await page.screenshot({ path: `${OUT}/09-gym-full.png`, fullPage: true });
+  console.log('shot: 09-gym');
+
+  await page.getByRole('button', { name: /^Push/ }).first().click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/10-logger.png` });
+  await page.screenshot({ path: `${OUT}/10-logger-full.png`, fullPage: true });
+  console.log('shot: 10-logger');
+  await page.goBack();
+  await page.waitForTimeout(600);
+
+  await page.getByRole('button', { name: /All \d+ records/ }).click();
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${OUT}/11-records.png` });
+  console.log('shot: 11-records');
+}
+
 if (errors.length) {
   console.log('\nCONSOLE ERRORS:\n' + errors.join('\n'));
   process.exitCode = 1;
